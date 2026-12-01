@@ -213,62 +213,30 @@ completion marker are committed in one SQLite transaction.
 Unsupported event types and already-applied older/equal authorisations are
 marked `ignored`.
 
-## Worker decisions and retries
+## Worker processing and retries
 
-The diagram below describes processing of one selected event.
+The webhook receiver verifies and stores incoming events before returning
+HTTP `202`. A separate worker processes those saved events independently
+of the HTTP request.
 
-```mermaid
-flowchart TD
-    Start["Begin transaction<br/>Select an eligible event"]
-    Found{"Event available?"}
-    Empty["Commit empty transaction<br/>Return to polling loop"]
+For an `AUTHORISATION` event, the worker checks the matching order,
+amount, currency and event timestamp. It updates the order and marks the
+event as processed in the same database transaction:
 
-    Type{"AUTHORISATION event?"}
-    Validate{"Order and payment checks pass?"}
-    Newer{"New or newer authorisation?"}
+- `success: "true"` → `Authorised`
+- `success: "false"` → `AuthorisationFailed`
 
-    Ignored["Mark ignored<br/>Increment attempt count<br/>Commit"]
-    Update["Update order and applied timestamp<br/>Mark processed<br/>Increment attempt count"]
-    Commit["Commit changes together"]
+Duplicate and older event versions do not trigger another order update.
+Unsupported event types are marked as ignored.
 
-    Rollback["Roll back partial changes<br/>Calculate current attempt number"]
-    Budget{"Current attempt below 5?"}
-    Scheduled["Record failed status and error<br/>Increment attempt count<br/>Save next retry time"]
-    Exhausted["Record failed status and error<br/>Increment attempt count<br/>Clear retry time<br/>Manual review"]
+If processing fails, the transaction is rolled back and the failure is
+recorded. The worker schedules another attempt after increasing delays
+of 2, 4, 8 and 16 seconds, with a maximum of five recorded processing
+attempts per event version, including the initial attempt.
 
-    Start --> Found
-    Found -->|"No"| Empty
-    Found -->|"Yes"| Type
-
-    Type -->|"No"| Ignored
-    Type -->|"Yes"| Validate
-
-    Validate -->|"No"| Rollback
-    Validate -->|"Yes"| Newer
-
-    Newer -->|"No"| Ignored
-    Newer -->|"Yes"| Update
-
-    Update --> Commit
-    Update -->|"Processing error"| Rollback
-    Commit -->|"Database error"| Rollback
-    Ignored -->|"Database error"| Rollback
-
-    Rollback --> Budget
-    Budget -->|"Yes"| Scheduled
-    Budget -->|"No"| Exhausted
-
-    Scheduled -.->|"Eligible after retry delay"| Start
-```
-
-Failure recording is conditional on the stored event version and previous
-attempt count still matching the selected event. This prevents a stale
-failure update from overwriting newer processing information.
-
-Worker-level errors, including errors before event selection or errors that
-prevent failure information being saved, are reported by the worker loop.
-Attempt counts reflect successfully recorded processing outcomes.
-
+After the fifth failure, the event remains marked as failed for manual
+investigation. These retries only process saved webhook events; they do
+not submit another payment to Adyen.
 ## Order status mapping
 
 These are application-defined order statuses.
