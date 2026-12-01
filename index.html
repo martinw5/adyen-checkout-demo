@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>adyen-checkout-demo</title>
+  </head>
+  <body>
+    <div id="app">
+      <main class="demo-page">
+        <p class="environment-badge">Test environment</p>
+        <h1>Adyen checkout demo</h1>
+        <p>Test order total: AUD $1.00</p>
+        <p>
+          Order reference:
+          <span id="order-reference">Loading...</span>
+        </p>
+        <div id="dropin-container"></div>
+
+        <p id="payment-status" aria-live="polite"></p>
+
+        <p class="hint">
+          Your saved order is updated when the backend processes a verified Adyen webhook.
+        </p>
+
+        <button id="new-test" type="button" disabled>New test</button>
+        <p class="hint">After a payment result, start a new test with a fresh order.</p>
+
+        <h2>Test payment scenarios</h2>
+        <p class="test-instructions">
+          Use card <code>5555 4444 3333 1111</code>,
+          expiry <code>03/30</code> and CVC <code>737</code>.
+          Change the cardholder name using the scenarios below.
+        </p>
+
+        <div class="table-scroll"
+             role="region"
+             aria-label="Test payment scenarios"
+             tabindex="0">
+          <table>
+            <thead>
+            <tr>
+              <th scope="col">Cardholder name</th>
+              <th scope="col">Simulated scenario</th>
+              <th scope="col">Expected resultCode</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+              <td><code>APPROVED</code></td>
+              <td>Successful authorisation</td>
+              <td>Authorised</td>
+            </tr>
+            <tr>
+              <td><code>DECLINED</code></td>
+              <td>General refusal</td>
+              <td>Refused</td>
+            </tr>
+            <tr>
+              <td><code>NOT_ENOUGH_BALANCE</code></td>
+              <td>Insufficient funds</td>
+              <td>Refused</td>
+            </tr>
+            <tr>
+              <td><code>CARD_EXPIRED</code></td>
+              <td>Expired card</td>
+              <td>Refused</td>
+            </tr>
+            <tr>
+              <td><code>CVC_DECLINED</code></td>
+              <td>Security-code refusal</td>
+              <td>Refused</td>
+            </tr>
+            <tr>
+              <td><code>ERROR</code></td>
+              <td>Acquirer processing error</td>
+              <td>Error</td>
+            </tr>
+            <tr>
+              <td><code>FRAUD_CANCELLED</code></td>
+              <td>Fraud-related cancellation</td>
+              <td>Cancelled</td>
+            </tr>
+            <tr>
+              <td><code>PENDING</code></td>
+              <td>Payment received, outcome not final</td>
+              <td>Received</td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+      </main>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
